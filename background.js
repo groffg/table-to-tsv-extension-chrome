@@ -5,11 +5,11 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-async function run(tabId, frameId, mode) {
+async function run(tabId, frameId, mode, fromMenu) {
   const target = { tabId, frameIds: [frameId] };
   try {
     await chrome.scripting.executeScript({ target, files: ['content.js'] });
-    await chrome.scripting.executeScript({ target, func: (m) => window.__tableToTsv.run(m), args: [mode] });
+    await chrome.scripting.executeScript({ target, func: (m, f) => window.__tableToTsv.run(m, f), args: [mode, fromMenu] });
   } catch (error) {
     // Chrome's own pages, the Web Store and some embedded frames cannot be scripted.
     console.warn('Table to TSV:', error.message);
@@ -19,6 +19,10 @@ async function run(tabId, frameId, mode) {
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (tab) run(tab.id, info.frameId || 0, info.menuItemId);
+  if (tab) run(tab.id, info.frameId || 0, info.menuItemId, true);
 });
-chrome.action.onClicked.addListener((tab) => run(tab.id, 0, 'smart'));
+// From the toolbar popup. Reply at once so the popup closes and the page gets focus back.
+chrome.runtime.onMessage.addListener(({ tabId, mode }, sender, reply) => {
+  reply();
+  run(tabId, 0, mode, false);
+});

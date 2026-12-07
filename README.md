@@ -11,7 +11,7 @@ Copy a web page table, or part of one, as tab-separated text that stays lined up
 |---|---|
 | A whole table | Right-click in it, **Copy whole table as TSV** |
 | Some rows | Select any part of those rows, right-click, **Copy header (if present) + selected rows as TSV** |
-| By keyboard or toolbar | `Alt+Shift+T` or the toolbar icon copies the header and selected rows; with nothing selected, click a table (Esc cancels) |
+| By toolbar or keyboard | Click the toolbar icon (or press `Alt+Shift+T`) and choose either item. With no cells selected, you are asked to click a table or select cells (Esc cancels) |
 
 ## What you get
 - A partial copy has every column of each selected row, plus any header rows.

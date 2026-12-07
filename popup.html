@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Table to TSV</title>
+<style>
+  body { margin: 0; padding: 4px 0; width: max-content; font: 13px system-ui, sans-serif; }
+  button { display: block; width: 100%; padding: 8px 14px; border: 0; background: none; color: inherit;
+           font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+  button:hover, button:focus-visible { background: #1a73e8; color: #fff; outline: none; }
+</style>
+<button data-mode="whole">Copy whole table as TSV</button>
+<button data-mode="smart">Copy header (if present) + selected rows as TSV</button>
+<script src="popup.js"></script>

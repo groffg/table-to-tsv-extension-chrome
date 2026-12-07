@@ -32,5 +32,32 @@ getSelection().selectAllChildren(document.body);
 check('multiple tables', api.fromSelection(false)?.tables, 3);
 getSelection().removeAllRanges();
 check('no selection', api.fromSelection(false), null);
+(async () => {
+let copied;
+document.execCommand = () => {
+  const data = new DataTransfer();
+  window.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data }));
+  copied = data.getData('text/plain');
+  return true;
+};
+const wait = () => new Promise((done) => setTimeout(done, 100));
+const fire = (id, type) => $(id).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+const toasted = () => document.querySelector('[role="status"]').textContent;
+api.run('whole', false);
+check('whole prompt', toasted(), 'Click a table to copy it (Esc to cancel)');
+fire('b', 'click');
+check('pick whole', copied, whole + '\n');
+copied = '';
+api.run('smart', false);
+check('rows prompt', toasted().startsWith('Select cells in a table'), true);
+fire('d', 'mouseup'); await wait();
+check('pick one cell', copied, [head, row(2)].join('\n') + '\n');
+api.run('smart', false);
+getSelection().setBaseAndExtent($('b').firstChild, 0, $('d').firstChild, 2);
+fire('d', 'mouseup'); await wait();
+check('pick dragged cells', copied, [head, row(1), row(2)].join('\n') + '\n');
+api.run('whole', false);
+check('existing selection, whole', copied, whole + '\n');
 $('out').textContent = results.join('\n') + '\nSAMPLE<<' + api.toTsv($('t')).text + '>>';
+})();
 </script>

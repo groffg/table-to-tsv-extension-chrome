@@ -236,8 +236,11 @@ window.__tableToTsv ||= (() => {
   }
 
   let stopPicking;
-  function pick() {
-    stopPicking?.();
+  // Waits for the user to click a table (whole) or select cells (rows), then copies.
+  function pick(mode) {
+    const whole = mode === 'whole';
+    const prompt = whole ? 'Click a table to copy it (Esc to cancel)'
+      : 'Select cells in a table: drag across them, or click one (Esc to cancel)';
     let current;
     let outline = '';
     const mark = (table) => {
@@ -248,38 +251,68 @@ window.__tableToTsv ||= (() => {
         current.style.outline = '3px solid #1a73e8';
       }
     };
-    const over = (e) => mark(e.target.closest?.(TABLES));
-    const click = (e) => {
-      const table = e.target.closest?.(TABLES);
+    const swallow = (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      stopPicking();
-      if (table) finish(toTsv(table));
-      else toast('Cancelled');
     };
-    const key = (e) => {
-      if (e.key !== 'Escape') return;
+    const cancel = () => {
       stopPicking();
       toast('Cancelled');
     };
-    const listeners = { mouseover: over, click, keydown: key };
+    const over = (e) => mark(e.target.closest?.(TABLES));
+    const click = (e) => {
+      swallow(e); // Links and buttons in the table must not fire while picking.
+      if (!whole) return;
+      const table = e.target.closest?.(TABLES);
+      if (!table) return cancel();
+      stopPicking();
+      finish(toTsv(table));
+    };
+    const mouseup = (e) => {
+      if (whole || e.button !== 0) return;
+      const target = e.target;
+      // Let the browser settle the selection first.
+      setTimeout(() => {
+        if (!stopPicking) return;
+        let result = fromSelection(false);
+        if (!result) {
+          if (!getSelection().isCollapsed) return toast(prompt, 0);
+          const cell = target.closest?.(CELLS);
+          const table = cell?.closest(TABLES);
+          if (!table) return cancel();
+          const hit = layout(table).cells.find((c) => c.el === cell);
+          if (!hit) return;
+          result = toTsv(table, { r0: hit.r, r1: hit.r + hit.h - 1 });
+        }
+        stopPicking();
+        // The click that follows this mouseup is still on its way.
+        window.addEventListener('click', swallow, true);
+        setTimeout(() => window.removeEventListener('click', swallow, true), 50);
+        finish(result);
+      });
+    };
+    const key = (e) => {
+      if (e.key === 'Escape') cancel();
+    };
+    const listeners = { mouseover: over, click, mouseup, keydown: key };
     for (const [type, fn] of Object.entries(listeners)) window.addEventListener(type, fn, true);
     stopPicking = () => {
       mark(null);
       for (const [type, fn] of Object.entries(listeners)) window.removeEventListener(type, fn, true);
       stopPicking = undefined;
     };
-    toast('Click a table to copy it (Esc to cancel)', 0);
+    toast(prompt, 0);
   }
 
-  function run(mode) {
+  // fromMenu: invoked by right-click, so the table under the pointer is a meaningful target.
+  function run(mode, fromMenu) {
+    stopPicking?.();
     const result = fromSelection(mode === 'whole');
     if (result) return finish(result);
-    // No selection: use the table under the pointer (right-click), else let the user click one.
-    const hovered = [...document.querySelectorAll(':hover')].pop()?.closest(TABLES);
+    const hovered = fromMenu && [...document.querySelectorAll(':hover')].pop()?.closest(TABLES);
     if (hovered) return finish(toTsv(hovered));
     if (!document.querySelector(TABLES)) return toast('No table found on this page');
-    pick();
+    pick(mode);
   }
 
   return { run, toTsv, fromSelection };
