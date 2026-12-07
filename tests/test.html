@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><body>
+<table id="t">
+ <thead><tr><th>Name</th><th>Status</th><th>Q1</th><th>Q2</th></tr></thead>
+ <tbody>
+  <tr><th>Ann</th><td id="a"><img alt="Active" src="x"></td><td id="b">10</td><td id="c">-5</td></tr>
+  <tr><th>Bob<br>Jr</th><td><img src="x"></td><td id="d">"hi" there</td><td id="e">=1+1</td></tr>
+  <tr style="display:none"><th>Hidden</th><td>no</td></tr>
+  <tr><th>Cy</th><td><svg aria-hidden="true" width="8" height="8"></svg></td><td id="f" colspan="2">n/a<span style="display:none">zzz</span></td></tr>
+ </tbody>
+</table>
+<table id="s"><tr><td rowspan="2" >East</td><td id="g">1</td></tr><tr><td id="h">2</td></tr></table>
+<div id="g2" role="table"><div role="row"><span role="columnheader">K</span> <span role="columnheader">V</span></div>
+ <div role="row"><span role="cell">x</span> <span role="cell"><input type="checkbox" checked></span></div></div>
+<pre id="out"></pre>
+<script src="../content.js"></script>
+<script>
+const api = window.__tableToTsv, $ = (id) => document.getElementById(id);
+const results = [];
+const check = (name, got, want) => results.push(got === want ? `PASS ${name}` : `FAIL ${name}: ${JSON.stringify(got)}`);
+const select = (a, b) => { getSelection().setBaseAndExtent($(a).firstChild || $(a), 0, $(b), $(b).childNodes.length); return api.fromSelection(false)?.text; };
+const head = 'Name\tStatus\tQ1\tQ2';
+const whole = head + '\nAnn\tActive\t10\t-5\nBob Jr\t[image]\t"""hi"" there"\t\'=1+1\nCy\t[image]\tn/a\t';
+check('whole table', api.toTsv($('t')).text, whole);
+check('block selection keeps headers', select('b', 'e'), 'Name\tQ1\tQ2\nAnn\t10\t-5\nBob Jr\t"""hi"" there"\t\'=1+1');
+check('one cell copies table', select('b', 'b'), whole);
+check('rowspan', api.toTsv($('s')).text, 'East\t1\n\t2');
+check('aria table', api.toTsv($('g2')).text, 'K\tV\nx\t[x]');
+getSelection().selectAllChildren(document.body);
+check('multiple tables', api.fromSelection(false)?.tables, 3);
+getSelection().removeAllRanges();
+check('no selection', api.fromSelection(false), null);
+$('out').textContent = results.join('\n') + '\nSAMPLE<<' + api.toTsv($('t')).text + '>>';
+</script>
