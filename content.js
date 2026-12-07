@@ -114,13 +114,6 @@ window.__tableToTsv ||= (() => {
     return n;
   }
 
-  function headerColumnCount({ rows, grid, width }, firstBodyRow) {
-    const body = grid.slice(firstBodyRow, rows.length);
-    let n = 0;
-    while (body.length && n < width && body.every((row) => row[n] && isHeaderCell(row[n].el))) n++;
-    return n;
-  }
-
   // ---- output ----
 
   const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
@@ -132,17 +125,12 @@ window.__tableToTsv ||= (() => {
     return value.startsWith('"') ? `"${value.replaceAll('"', '""')}"` : value;
   }
 
-  // area = {r0, r1, c0, c1}; omit for the whole table. Header rows and columns are always kept.
+  // area = {r0, r1}, the selected rows; omit for the whole table. All columns and any header rows are kept.
   function toTsv(table, area) {
     const map = layout(table);
     let rowIds = range(0, map.rows.length - 1);
-    let colIds = range(0, map.width - 1);
-    if (area) {
-      const headRows = headerRowCount(map);
-      const headCols = headerColumnCount(map, headRows);
-      rowIds = [...new Set([...range(0, headRows - 1), ...range(area.r0, area.r1)])];
-      colIds = [...new Set([...range(0, headCols - 1), ...range(area.c0, area.c1)])];
-    }
+    const colIds = range(0, map.width - 1);
+    if (area) rowIds = [...new Set([...range(0, headerRowCount(map) - 1), ...range(area.r0, area.r1)])];
     const written = new Set();
     const lines = rowIds.map((r) => colIds.map((c) => {
       const cell = map.grid[r][c];
@@ -170,23 +158,11 @@ window.__tableToTsv ||= (() => {
     return part.toString().trim() !== '' || !!part.cloneContents().querySelector('img, svg, input, select, textarea');
   }
 
-  // The block between the first and last selected cells, like a spreadsheet selection.
-  function selectedArea(table, selection) {
-    const map = layout(table);
-    const picked = map.cells.filter((c) => isSelected(c.el, selection));
+  // Every row from the first selected cell to the last, however much of each row is highlighted.
+  function selectedRows(table, selection) {
+    const picked = layout(table).cells.filter((cell) => isSelected(cell.el, selection));
     if (!picked.length) return null;
-    const first = picked[0];
-    const last = picked[picked.length - 1];
-    const startsInside = table.contains(selection.startContainer);
-    const endsInside = table.contains(selection.endContainer);
-    const corners = [first, last];
-    return {
-      count: picked.length,
-      r0: startsInside ? first.r : 0,
-      r1: endsInside ? Math.max(...corners.map((c) => c.r + c.h - 1)) : map.rows.length - 1,
-      c0: startsInside && endsInside ? Math.min(first.c, last.c) : 0,
-      c1: startsInside && endsInside ? Math.max(...corners.map((c) => c.c + c.w - 1)) : map.width - 1,
-    };
+    return { r0: picked[0].r, r1: Math.max(...picked.map((cell) => cell.r + cell.h - 1)) };
   }
 
   function selectedTables(selection) {
@@ -211,10 +187,8 @@ window.__tableToTsv ||= (() => {
         if (!current.collapsed || table.contains(current.startContainer)) results.push(toTsv(table));
         continue;
       }
-      const area = selectedArea(table, current);
-      if (!area) continue;
-      // One cell (such as the word a right-click selects on macOS) means "this table".
-      results.push(toTsv(table, area.count > 1 ? area : undefined));
+      const area = selectedRows(table, current);
+      if (area) results.push(toTsv(table, area));
     }
     // A bare cursor is not a request to copy; let the caller decide.
     if (current.collapsed || !results.length) return null;

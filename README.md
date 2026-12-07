@@ -9,14 +9,12 @@ Copy a web page table, or part of one, as tab-separated text that stays lined up
 ## Use
 | To copy | Do this |
 |---|---|
-| A whole table | Right-click in it, **Copy table as TSV** |
-| Part of a table | Drag from one corner cell to the opposite one, right-click, **Copy table as TSV** |
-| The whole table despite a selection | **Copy whole table as TSV** |
-| By keyboard or toolbar | `Alt+Shift+T` or the toolbar icon; with nothing selected, click a table (Esc cancels) |
+| A whole table | Right-click in it, **Copy whole table as TSV** |
+| Some rows | Select any part of those rows, right-click, **Copy header (if present) + selected rows as TSV** |
+| By keyboard or toolbar | `Alt+Shift+T` or the toolbar icon copies the header and selected rows; with nothing selected, click a table (Esc cancels) |
 
 ## What you get
-- A partial copy is the rectangle between the first and last selected cells, even though Chrome highlights
-  whole rows in between. Header rows and row-header columns are added automatically.
+- A partial copy has every column of each selected row, plus any header rows.
 - Images become their alt text, or `[image]`. Checkboxes become `[x]` / `[ ]`.
 - Merged cells put their text in the first position and leave the rest blank, so columns stay aligned.
 - Text that looks like a formula (`=...`) gets a leading `'`. A value starting with `"` is quoted.

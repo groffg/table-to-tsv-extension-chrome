@@ -21,8 +21,11 @@ const select = (a, b) => { getSelection().setBaseAndExtent($(a).firstChild || $(
 const head = 'Name\tStatus\tQ1\tQ2';
 const whole = head + '\nAnn\tActive\t10\t-5\nBob Jr\t[image]\t"""hi"" there"\t\'=1+1\nCy\t[image]\tn/a\t';
 check('whole table', api.toTsv($('t')).text, whole);
-check('block selection keeps headers', select('b', 'e'), 'Name\tQ1\tQ2\nAnn\t10\t-5\nBob Jr\t"""hi"" there"\t\'=1+1');
-check('one cell copies table', select('b', 'b'), whole);
+const row = (n) => whole.split('\n')[n];
+check('partial rows keep all columns', select('b', 'd'), [head, row(1), row(2)].join('\n'));
+check('last row partly selected', select('a', 'a') && select('c', 'd'), [head, row(1), row(2)].join('\n'));
+check('one cell copies its row', select('d', 'd'), [head, row(2)].join('\n'));
+check('row under merged cell', select('h', 'h'), 'East\t2');
 check('rowspan', api.toTsv($('s')).text, 'East\t1\n\t2');
 check('aria table', api.toTsv($('g2')).text, 'K\tV\nx\t[x]');
 getSelection().selectAllChildren(document.body);

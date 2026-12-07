@@ -13,7 +13,7 @@ Copy web page tables, or part of one, as clean tab-separated text that lines up 
 **Detailed Description** [REQUIRED]
 Copying a table from a web page often pastes as a jumble. Table to TSV copies it as tab-separated text, so headers and rows stay lined up.
 
-Right-click a table and choose "Copy table as TSV". To copy part of a table, drag from one corner cell to the opposite one first; the headers come with it. You can also press Alt+Shift+T or click the toolbar icon.
+Right-click a table and choose "Copy whole table as TSV". To copy only some rows, select any part of them and choose "Copy header (if present) + selected rows as TSV". You can also press Alt+Shift+T or click the toolbar icon.
 
 Images become their alt text or a placeholder, merged cells keep columns aligned, and hidden content is left out.
 
@@ -42,7 +42,7 @@ English
 |------------|------|---------------|
 | activeTab | permissions | Reads the tables on the current tab only after the user invokes the extension. |
 | scripting | permissions | Injects the packaged script that converts the table to text, on demand. |
-| contextMenus | permissions | Adds "Copy table as TSV" and "Copy whole table as TSV" to the right-click menu. |
+| contextMenus | permissions | Adds "Copy whole table as TSV" and "Copy header (if present) + selected rows as TSV" to the right-click menu. |
 | clipboardWrite | permissions | Places the converted text on the clipboard. |
 
 No host permissions. No remote code.

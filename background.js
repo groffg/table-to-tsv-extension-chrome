@@ -1,6 +1,8 @@
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'smart', title: 'Copy table as TSV', contexts: ['all'] });
-  chrome.contextMenus.create({ id: 'whole', title: 'Copy whole table as TSV', contexts: ['all'] });
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: 'whole', title: 'Copy whole table as TSV', contexts: ['all'] });
+    chrome.contextMenus.create({ id: 'smart', title: 'Copy header (if present) + selected rows as TSV', contexts: ['all'] });
+  });
 });
 
 async function run(tabId, frameId, mode) {
