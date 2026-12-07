@@ -3,7 +3,7 @@
   "name": "Table to TSV: Copy Tables and Rows",
   "version": "1.0.0",
   "description": "Copy web tables, or just the rows you select, as tab-separated text that stays lined up in spreadsheets and text files.",
-  "permissions": ["activeTab", "scripting", "contextMenus", "clipboardWrite"],
+  "permissions": ["activeTab", "scripting", "contextMenus", "clipboardWrite", "offscreen"],
   "icons": {"16":"icon16.png","48":"icon48.png","128":"icon128.png"},
   "action": { "default_title": "Copy table as TSV", "default_popup": "popup.html" },
   "background": { "service_worker": "background.js" },

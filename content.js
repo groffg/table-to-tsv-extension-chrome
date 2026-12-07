@@ -10,6 +10,23 @@ window.__tableToTsv ||= (() => {
 
   // ---- cell text ----
 
+  // Present in the page but clearly not visible: fully transparent, or clipped to (almost) nothing,
+  // as "visually hidden" text is. Not applied to images and form controls, which pages often make
+  // transparent while showing them another way (custom checkboxes, lazy-loaded images).
+  function isInvisible(el, style) {
+    if (style.contentVisibility === 'hidden' || Number(style.opacity) < 0.1) return true;
+    if (/^inset\((50|100)%\)$/.test(style.clipPath)) return true;
+    const clip = style.clip.match(/^rect\((.*)\)$/)?.[1].split(/,\s*/).map(parseFloat);
+    if (clip?.length === 4 && clip.every((n) => !Number.isNaN(n)) && ['absolute', 'fixed'].includes(style.position) &&
+        (clip[2] - clip[0] <= 1 || clip[1] - clip[3] <= 1)) return true;
+    if (style.display === 'inline' || style.display === 'contents') return false;
+    const clipsX = style.overflowX !== 'visible';
+    const clipsY = style.overflowY !== 'visible';
+    if (!clipsX && !clipsY) return false;
+    const box = el.getBoundingClientRect();
+    return (clipsX && box.width <= 1) || (clipsY && box.height <= 1);
+  }
+
   const label = (el) =>
     (el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('title') ||
       el.querySelector(':scope > title')?.textContent || '').trim();
@@ -26,7 +43,12 @@ window.__tableToTsv ||= (() => {
     const walk = (node) => {
       if (node.nodeType === Node.TEXT_NODE) {
         const parent = node.parentElement;
-        if (!parent || getComputedStyle(parent).visibility !== 'hidden') out += node.data;
+        if (!parent) {
+          out += node.data;
+          return;
+        }
+        const style = getComputedStyle(parent);
+        if (style.visibility !== 'hidden' && parseFloat(style.fontSize) >= 1) out += node.data;
         return;
       }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -55,12 +77,13 @@ window.__tableToTsv ||= (() => {
         }
         return;
       }
+      if (isInvisible(node, style)) return;
       const block = tag === 'br' || !style.display.startsWith('inline');
       if (block) out += ' ';
       node.childNodes.forEach(walk);
       if (block) out += ' ';
     };
-    cell.childNodes.forEach(walk);
+    walk(cell);
     const text = out.replace(/\s+/g, ' ').trim();
     // An icon-only cell should not come out blank.
     return text || (unlabeledDecoration ? '[image]' : '');
@@ -118,9 +141,12 @@ window.__tableToTsv ||= (() => {
 
   const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
+  // A signed number, optionally with a currency sign, separators, exponent or percent sign.
+  const NUMBER = /^[+-]?[$€£¥]?\d[\d.,]*(?:[eE][+-]?\d+)?%?$/;
+
   function field(value) {
-    // Stop spreadsheets from running page text as a formula.
-    if (/^[=@]|^[+-](?=[A-Za-z_(=@])/.test(value)) value = `'${value}`;
+    // Stop spreadsheets from running page text as a formula. Plain numbers and a lone "-" are safe.
+    if (/^[=+\-@\t\r\n]/.test(value) && !NUMBER.test(value) && value !== '-') value = `'${value}`;
     // A leading quote would otherwise swallow the following tabs on import.
     return value.startsWith('"') ? `"${value.replaceAll('"', '""')}"` : value;
   }
@@ -202,16 +228,10 @@ window.__tableToTsv ||= (() => {
 
   // ---- page UI ----
 
-  function copy(text) {
-    const onCopy = (event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      event.clipboardData.setData('text/plain', text);
-    };
-    window.addEventListener('copy', onCopy, true);
-    const ok = document.execCommand('copy');
-    window.removeEventListener('copy', onCopy, true);
-    return ok;
+  // The extension writes the clipboard from its own offscreen page, where this page cannot see or change it.
+  async function write(text) {
+    const reply = await chrome.runtime.sendMessage({ type: 'copy', text });
+    return reply?.ok === true;
   }
 
   let toastTimer;
@@ -228,9 +248,15 @@ window.__tableToTsv ||= (() => {
     if (ms) toastTimer = setTimeout(() => toastBox.remove(), ms);
   }
 
-  function finish(result) {
+  async function finish(result) {
     if (!result.text.trim()) return toast('That table has no text to copy');
-    if (!copy(result.text + '\n')) return toast('Could not write to the clipboard');
+    let ok = false;
+    try {
+      ok = await api.write(result.text + '\n');
+    } catch (error) {
+      console.warn('Table to TSV:', error.message);
+    }
+    if (!ok) return toast('Could not copy to the clipboard');
     const count = result.tables > 1 ? `${result.tables} tables` : `${result.rows} rows × ${result.columns} columns`;
     toast(`Copied ${count} as TSV`);
   }
@@ -315,5 +341,7 @@ window.__tableToTsv ||= (() => {
     pick(mode);
   }
 
-  return { run, toTsv, fromSelection };
+  // write is replaceable so tests can run this file as a plain page script.
+  const api = { run, toTsv, fromSelection, write };
+  return api;
 })();
