@@ -126,7 +126,6 @@ https://github.com/groffg/table-to-tsv-extension-chrome/
 
 ### Known Issues / Limitations
 See "Limits" in README.md.
-- An existing store listing, "Table to TSV（表データ抽出ツール）", has a similar name and purpose.
 
 ### Rejection History
 None yet.
