@@ -94,7 +94,8 @@ No host permissions and no content scripts declared in the manifest.
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-https://github.com/groffg/table-to-tsv-extension-chrome/blob/HEAD/PRIVACY.md
+https://github.com/groffg/table-to-tsv-extension-chrome/blob/v1.0.0/PRIVACY.md
+<!-- Switch to /blob/main/ once a main branch exists. -->
 
 ## Distribution
 
