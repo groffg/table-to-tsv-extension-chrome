@@ -1,0 +1,9 @@
+*{box-sizing:border-box} body{margin:0;width:1280px;height:800px;overflow:hidden;background:#eef3fc;color:#202124;font:20px system-ui,sans-serif}
+h1{margin:0;padding:48px 64px 8px;font-size:44px} p.sub{margin:0;padding:0 64px;color:#5f6368;font-size:22px}
+.row{display:flex;gap:32px;padding:40px 64px;align-items:flex-start}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 20px #0002;padding:24px;flex:1}
+.card h2{margin:0 0 16px;font-size:17px;color:#5f6368;font-weight:600}
+table{border-collapse:collapse;width:100%} th,td{border:1px solid #dadce0;padding:12px 14px;text-align:left} th{background:#f1f3f4}
+tr.sel td{background:#b3d4fc} pre{margin:0;font:19px/2 Menlo,monospace;tab-size:12}
+.menu{background:#fff;border-radius:10px;box-shadow:0 8px 30px #0004;padding:8px 0;width:max-content;margin:24px 0 0 auto}
+.menu div{padding:12px 22px} .menu div.on{background:#1a73e8;color:#fff}

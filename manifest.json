@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Table to TSV",
+  "name": "Table to TSV: Copy Tables and Rows",
   "version": "1.0.0",
-  "description": "Copy web page tables, or part of one, as clean tab-separated text that lines up in Excel, LibreOffice or any text editor.",
+  "description": "Copy web tables, or just the rows you select, as tab-separated text that stays lined up in spreadsheets and text files.",
   "permissions": ["activeTab", "scripting", "contextMenus", "clipboardWrite"],
   "icons": {"16":"icon16.png","48":"icon48.png","128":"icon128.png"},
   "action": { "default_title": "Copy table as TSV", "default_popup": "popup.html" },

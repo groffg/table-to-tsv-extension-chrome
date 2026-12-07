@@ -1,4 +1,4 @@
-# Table to TSV
+# Table to TSV: Copy Tables and Rows
 
 Copy a web page table, or part of one, as tab-separated text that stays lined up in a spreadsheet.
 
@@ -30,3 +30,6 @@ When importing into LibreOffice, choose **Tab** as the separator.
 
 ## Test
 Open `tests/test.html` in Chrome; every line should say PASS.
+
+## Privacy
+No data is collected or sent anywhere. See [PRIVACY.md](PRIVACY.md).
