@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Table to TSV: Copy Tables and Rows
 
-> Last Updated: 2026-12-06
+> Last Updated: 2026-12-07
 
 ## Store Listing
 
@@ -61,6 +61,7 @@ Sources (HTML) for regenerating the images are in store-assets/src/. The screens
 | scripting | permissions | Injects the packaged script that converts the table to text, on demand. |
 | contextMenus | permissions | Adds the two copy items to the right-click menu. |
 | clipboardWrite | permissions | Places the converted text on the clipboard. |
+| offscreen | permissions | Opens a hidden extension page (reason CLIPBOARD) only while writing the converted text to the clipboard, then closes it. Writing from the extension's own page keeps the web page from reading or replacing the copied text, and works on pages without HTTPS. |
 
 No host permissions and no content scripts declared in the manifest.
 
@@ -121,12 +122,12 @@ https://github.com/groffg/table-to-tsv-extension-chrome/
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 1.0.0 | 2026-12-06 | Initial release | Draft |
+| Unreleased | 2026-12-07 | Security fixes: wider formula-injection escaping (`+`, `-`, `@`, tab, CR unless a plain number); clipboard written from an offscreen document (new `offscreen` permission) so pages cannot intercept or replace the copy, with an honest error message on failure; text hidden by opacity, zero font size or visually-hidden clipping is left out; popup messages checked for sender and mode. Manifest version not yet bumped. | Not submitted |
 
 ## Review Notes
 
 ### Known Issues / Limitations
 See "Limits" in README.md.
-- An existing store listing, "Table to TSV（表データ抽出ツール）", has a similar name and purpose.
 
 ### Rejection History
 None yet.

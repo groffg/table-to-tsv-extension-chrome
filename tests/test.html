@@ -11,6 +11,21 @@
 <table id="s"><tr><td rowspan="2" >East</td><td id="g">1</td></tr><tr><td id="h">2</td></tr></table>
 <div id="g2" role="table"><div role="row"><span role="columnheader">K</span> <span role="columnheader">V</span></div>
  <div role="row"><span role="cell">x</span> <span role="cell"><input type="checkbox" checked></span></div></div>
+<style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}</style>
+<table id="hid"><tr>
+ <td>A<span style="opacity:0">X1</span></td>
+ <td><span style="font-size:0">X2</span>B</td>
+ <td>C<span class="sr-only">X3</span></td>
+ <td>D<span style="position:absolute;clip-path:inset(50%)">X4</span></td>
+ <td><div style="height:0;overflow:hidden">X5</div>E</td>
+ <td style="opacity:0">X6</td>
+ <td><span style="visibility:hidden">X7<b style="visibility:visible">F</b></span></td>
+ <td><label><input type="checkbox" checked style="opacity:0;position:absolute"><span>G</span></label></td>
+ <td><img alt="H" src="x" style="opacity:0"></td>
+ <td style="font-size:0"><span style="font-size:14px">I</span> <span style="font-size:14px">J</span></td>
+ <td><span style="opacity:.5">K</span> <span aria-hidden="true">L</span></td>
+ <td><span style="display:inline-block;width:20px;overflow:hidden;white-space:nowrap">M</span></td>
+</tr></table>
 <pre id="out"></pre>
 <script src="../content.js"></script>
 <script>
@@ -28,25 +43,39 @@ check('one cell copies its row', select('d', 'd'), [head, row(2)].join('\n'));
 check('row under merged cell', select('h', 'h'), 'East\t2');
 check('rowspan', api.toTsv($('s')).text, 'East\t1\n\t2');
 check('aria table', api.toTsv($('g2')).text, 'K\tV\nx\t[x]');
+check('hidden text', api.toTsv($('hid')).text, 'A\tB\tC\tD\tE\t\tF\t[x] G\tH\tIJ\tK L\tM');
+// Formula injection: [cell text, expected field]
+const fields = [
+  ['=1+1', "'=1+1"], ['@SUM(A1)', "'@SUM(A1)"], ["+1+cmd|' /C calc'!A0", "'+1+cmd|' /C calc'!A0"],
+  ['-0+HYPERLINK("http://x","y")', `'-0+HYPERLINK("http://x","y")`], ['-2+3', "'-2+3"], ['+A1', "'+A1"],
+  ['-5', '-5'], ['+5', '+5'], ['-1,234.50', '-1,234.50'], ['-12%', '-12%'], ['+3.5%', '+3.5%'],
+  ['-$5.00', '-$5.00'], ['-€1.234,56', '-€1.234,56'], ['-1.5E+3', '-1.5E+3'], ['-', '-'], ['--', "'--"],
+  ['+1 (555) 123-4567', "'+1 (555) 123-4567"], ['a=b', 'a=b'], ['"=1"', '"""=1"""'],
+];
+const ft = document.createElement('table');
+for (const [text] of fields) ft.insertRow().insertCell().textContent = text;
+document.body.append(ft);
+api.toTsv(ft).text.split('\n').forEach((got, i) => check(`field ${fields[i][0]}`, got, fields[i][1]));
+ft.remove();
 getSelection().selectAllChildren(document.body);
-check('multiple tables', api.fromSelection(false)?.tables, 3);
+check('multiple tables', api.fromSelection(false)?.tables, 4);
 getSelection().removeAllRanges();
 check('no selection', api.fromSelection(false), null);
 (async () => {
 let copied;
-document.execCommand = () => {
-  const data = new DataTransfer();
-  window.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data }));
-  copied = data.getData('text/plain');
-  return true;
+let writeOk = true;
+api.write = async (text) => {
+  copied = text;
+  return writeOk;
 };
 const wait = () => new Promise((done) => setTimeout(done, 100));
 const fire = (id, type) => $(id).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
 const toasted = () => document.querySelector('[role="status"]').textContent;
 api.run('whole', false);
 check('whole prompt', toasted(), 'Click a table to copy it (Esc to cancel)');
-fire('b', 'click');
+fire('b', 'click'); await wait();
 check('pick whole', copied, whole + '\n');
+check('copied toast', toasted(), 'Copied 4 rows × 4 columns as TSV');
 copied = '';
 api.run('smart', false);
 check('rows prompt', toasted().startsWith('Select cells in a table'), true);
@@ -56,8 +85,14 @@ api.run('smart', false);
 getSelection().setBaseAndExtent($('b').firstChild, 0, $('d').firstChild, 2);
 fire('d', 'mouseup'); await wait();
 check('pick dragged cells', copied, [head, row(1), row(2)].join('\n') + '\n');
-api.run('whole', false);
+api.run('whole', false); await wait();
 check('existing selection, whole', copied, whole + '\n');
+writeOk = false;
+api.run('whole', false); await wait();
+check('failed write toast', toasted(), 'Could not copy to the clipboard');
+api.write = async () => { throw new Error('no extension'); };
+api.run('whole', false); await wait();
+check('write error toast', toasted(), 'Could not copy to the clipboard');
 $('out').textContent = results.join('\n') + '\nSAMPLE<<' + api.toTsv($('t')).text + '>>';
 })();
 </script>
